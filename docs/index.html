@@ -285,12 +285,16 @@ function scatter(id,P,o){const s=$(id+' svg'),W=s.clientWidth,H=s.clientHeight,m
 function hoverTips(id){const box=$(id);box.addEventListener('mousemove',e=>{const c=e.target.closest('circle[data-t]');if(!c){tip.style.display='none';return;}const r=box.getBoundingClientRect();if(tip.parentNode!==box)box.appendChild(tip);tip.innerHTML=esc(c.dataset.t);tip.style.display='block';tip.style.left=Math.min(e.clientX-r.left+12,r.width-200)+'px';tip.style.top=(e.clientY-r.top+12)+'px';});box.addEventListener('mouseleave',()=>{tip.style.display='none';$('.mapbox').appendChild(tip);});}
 let PSEL='Western',PROV;
 function provSeries(){const P=[...new Set(U.map(u=>u.p))].sort();return P.map(p=>{const a=U.filter(u=>u.p===p),A=a.reduce((s,u)=>s+u.ar,0);return{p,v:D.years.map((_,i)=>a.reduce((s,u)=>s+u.v[i]*u.ar,0)/A)};});}
-function drawProv(){const s=$('#pt svg'),W=s.clientWidth,H=s.clientHeight,m={l:44,r:W<520?70:120,t:14,b:28};if(!W)return;
+function drawProv(){const s=$('#pt svg'),W=s.clientWidth,H=s.clientHeight,m={l:44,r:W<520?104:150,t:14,b:28};if(!W)return;
  const all=PROV.flatMap(r=>r.v),lo=Math.min(...all)*.9,hi=Math.max(...all)*1.1,X=i=>m.l+i*(W-m.l-m.r)/11,Y=v=>m.t+(1-(Math.log(v)-Math.log(lo))/(Math.log(hi)-Math.log(lo)))*(H-m.t-m.b);let g='';
  nice(lo,hi).forEach(t=>g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="#1e2846"/><text x="${m.l-6}" y="${Y(t)+4}" text-anchor="end">${t}</text>`);
  D.years.forEach((y,i)=>{if(i%(W<520?4:2)===0||i===11)g+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle">${y}</text>`;});
  const ord=[...PROV].sort((a,b)=>(a.p===PSEL)-(b.p===PSEL));
- g+=ord.map(r=>{const on=r.p===PSEL;return `<path d="${r.v.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+','+Y(v).toFixed(1)).join('')}" fill="none" stroke="${on?'#f5c542':'#3f4c7a'}" stroke-width="${on?3:1.5}"/>`+(on?r.v.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="3.5" fill="#f5c542"/>`).join('')+`<text x="${X(11)+8}" y="${Y(r.v[11])+4}" style="fill:#f5c542">${esc(W<520?r.p.split(' ')[0]:r.p)} ${r.v[11].toFixed(2)}</text>`:'');}).join('');
+ g+=ord.map(r=>{const on=r.p===PSEL;return `<path d="${r.v.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+','+Y(v).toFixed(1)).join('')}" fill="none" stroke="${on?'#f5c542':'#3f4c7a'}" stroke-width="${on?3:1.5}"/>`+(on?r.v.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="3.5" fill="#f5c542"/>`).join(''):'');}).join('');
+ const L=PROV.map(r=>({p:r.p,v:r.v[11],y0:Y(r.v[11]),y:Y(r.v[11])})).sort((a,b)=>a.y0-b.y0),gap=15;
+ for(let i=1;i<L.length;i++)if(L[i].y<L[i-1].y+gap)L[i].y=L[i-1].y+gap;
+ const over=L[L.length-1].y-(H-m.b);if(over>0)L.forEach(l=>l.y-=over);for(let i=L.length-2;i>=0;i--)if(L[i].y>L[i+1].y-gap)L[i].y=L[i+1].y-gap;
+ g+=L.map(l=>{const on=l.p===PSEL,x=X(11);return `<line x1="${x+3}" y1="${l.y0}" x2="${x+10}" y2="${l.y}" stroke="${on?'#f5c542':'#55608a'}"/><text x="${x+13}" y="${l.y+4}" style="fill:${on?'#f5c542':'#9aa6c2'};${on?'font-weight:700':''}">${esc(W<520?l.p.replace('North ','N. ').replace('Sabaragamuwa','Sabarag.'):l.p)}${on&&W>=520?' '+l.v.toFixed(2):''}</text>`;}).join('');
  s.innerHTML=g;}
 function init(d){D=d;U=d.units;
  L.lpc.brk=qbreaks(U.map(u=>u.lpc),8).map(v=>+v.toPrecision(2));
