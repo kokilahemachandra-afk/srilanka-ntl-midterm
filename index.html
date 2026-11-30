@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sri Lanka Night-Light Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a research atlas, calm and exact, for examiners and classmates
+   IDEA the satellite night image itself: a dark island you can re-light year by year, division by division
+   PICTURE the 339-division map of Sri Lanka, large, coloured like VIIRS radiance, with a year slider and a profile card
+   COLOUR night ground #070c1c in both themes, radiance gold #f5c542, cool blue #4f8ff0 for "below", white for the brightest
+   TYPE Archivo (condensed widths for labels) throughout
+   LAYOUT finding band with four figures; map + profile side by side, stacked under 900px; then catch-up, gaps, mobility, table, notes */
+:root{color-scheme:dark;--bg:#070c1c;--ink:#eef1f8;--mut:#9aa6c2;--line:#1e2846;--card:#0d1530;--card2:#111c3d;--gold:#f5c542;--blue:#4f8ff0;--red:#ff6b5a;--na:#2a3350}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--card)}
+h1{font-size:clamp(30px,4.2vw,48px);line-height:1.05;margin:0 0 14px;font-weight:750;letter-spacing:-.02em;text-wrap:balance;max-width:22ch}
+.lead{max-width:68ch;margin:0;color:var(--mut)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:14px;margin-top:28px}
+.kpi{border-top:2px solid var(--gold);padding-top:10px}
+.kpi b{display:block;font-size:clamp(30px,3.4vw,42px);line-height:1;font-weight:800;color:var(--gold);font-stretch:85%}
+.kpi span{font-size:14px;color:var(--mut)}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.1;margin:0 0 6px;font-weight:750;letter-spacing:-.01em;text-wrap:balance}
+.sub{color:var(--mut);margin:0 0 18px;max-width:72ch}
+.explore{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:start}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;align-items:center}
+select,input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.yr{display:flex;align-items:center;gap:10px;flex:1 1 260px}
+.yr b{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--gold);min-width:2.6em}
+input[type=range]{flex:1;accent-color:var(--gold);min-height:44px}
+.btn{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--gold);background:transparent;color:var(--gold);cursor:pointer;white-space:nowrap}
+.btn:hover{background:color-mix(in srgb,var(--gold) 15%,transparent)}
+.mapbox{position:relative;background:#050915;border-radius:14px;padding:8px}
+#map{width:100%;height:auto;display:block;max-height:78vh}
+#map path{stroke:#050915;stroke-width:.35;cursor:pointer}
+#map path:hover{stroke:var(--ink);stroke-width:1}
+#map path.sel{stroke:#fff;stroke-width:2.2}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:8px;display:none;max-width:240px;z-index:3;line-height:1.35}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--mut);margin-top:10px;align-items:center}
+.sw{display:inline-block;width:16px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.about{font-size:14px;color:var(--mut);margin:8px 0 0}
+.panel{background:var(--card2);border-radius:14px;padding:20px;position:sticky;top:16px}
+.panel h3{font-size:28px;line-height:1.1;margin:0}.where{color:var(--mut);margin:2px 0 14px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin-bottom:14px}
+.stats div{border-top:1px solid var(--line);padding-top:6px}
+.stats b{display:block;font-size:22px;font-weight:750;font-variant-numeric:tabular-nums}
+.stats span{font-size:13px;color:var(--mut)}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;margin:0 6px 6px 0;color:#070c1c}
+.spark{position:relative;height:170px}.spark>svg{position:absolute;inset:0;width:100%;height:100%}
+.hint{font-size:14px;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:start}
+.fig{position:relative;min-height:380px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig.s{min-height:300px}
+.g11{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+svg text{font-family:Archivo,system-ui,sans-serif;font-size:13px;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th{font-weight:700;color:var(--mut);font-size:13px}
+.scroll{overflow-x:auto}
+.tall{max-height:540px;overflow-y:auto;border:1px solid var(--line);border-radius:12px}
+.tall th{position:sticky;top:0;background:var(--card);cursor:pointer}
+.tall tr{cursor:pointer}.tall tbody tr:hover td{background:var(--card2)}
+.heat td{text-align:center;font-variant-numeric:tabular-nums;border:2px solid var(--card);padding:10px 4px}
+.heat th{text-align:center}
+.bars{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:8px 12px;align-items:center;font-size:14px;margin:8px 0 22px}
+.bars i{display:block;height:14px;border-radius:3px}
+.bars .n{color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+h3.small{font-size:18px;margin:0 0 4px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;align-items:center}
+.note{font-size:14px;color:var(--mut);max-width:84ch}
+a{color:var(--gold)}
+.up{color:var(--gold)}.dn{color:var(--blue)}
+@media(max-width:900px){.explore,.grid2,.g11{grid-template-columns:minmax(0,1fr)}.panel{position:static}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stats b{font-size:19px}}
+@media(prefers-reduced-motion:no-preference){#map path{transition:fill .3s}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Sri Lanka’s dark divisions are catching up, but slowly and unevenly</h1>
+<p class="lead">An interactive atlas of satellite night-time light for Sri Lanka’s 339 Divisional Secretariat divisions, 2014–2025. Move through the years, re-colour the map with any result, and click a division for its profile.</p>
+<div class="kpis">
+<div class="kpi"><b>0.63</b><span>Moran’s I in 2025: bright and dark divisions cluster</span></div>
+<div class="kpi"><b>≈27 years</b><span>to close half the gap, at the 2014–2025 pace</span></div>
+<div class="kpi"><b>1.07 → 0.83</b><span>spread of log light, 2014 to 2025 (lowest 0.79 in 2023)</span></div>
+<div class="kpi"><b>34 of 34</b><span>Northern divisions grew faster than predicted</span></div>
+</div></div></header>
+
+<section class="band alt"><div class="wrap">
+<h2>Map explorer</h2>
+<p class="sub">Choose a layer, move the year, or search for a division. Click any division to open its profile.</p>
+<div class="explore">
+<div>
+<div class="controls">
+<select id="layer" aria-label="Map layer"></select>
+<input id="search" type="search" list="names" placeholder="Find a division" aria-label="Find a division"><datalist id="names"></datalist>
+</div>
+<div class="controls" id="yrbox"><div class="yr"><b id="yrv">2025</b><input id="yr" type="range" min="2014" max="2025" value="2025" aria-label="Year"></div><button class="btn" id="play">Play 2014–2025</button></div>
+<div class="mapbox"><svg id="map" role="img" aria-label="Map of Sri Lanka's DS divisions coloured by the selected layer"></svg><div class="tip" id="tip"></div></div>
+<div class="legend" id="legend"></div>
+<p class="about" id="about"></p>
+</div>
+<aside class="panel" id="panel" aria-live="polite"></aside>
+</div></div></section>
+
+<section class="band"><div class="wrap">
+<h2>Dimmer divisions grew faster</h2>
+<p class="sub">Each dot is a division: its light in 2014 (log scale) against its average yearly growth to 2025. The line is the β-convergence fit; dots above it grew faster than predicted. Pick a province to highlight it, click a dot to open it on the map.</p>
+<div class="grid2 g11">
+<div><div class="controls"><select id="prov" aria-label="Highlight province"></select></div><div class="fig" id="beta"><svg></svg></div></div>
+<div class="scroll"><table id="ptab"></table><p class="note" id="bnote"></p></div>
+</div></div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>The gap narrowed until 2023, then widened slightly</h2>
+<p class="sub">Left: the spread (standard deviation) of log light across all 339 divisions. Right: the Theil index split into inequality between provinces and within them.</p>
+<div class="grid2">
+<div><h3 class="small">σ-convergence</h3><div class="fig s" id="sig"><svg></svg></div></div>
+<div><h3 class="small">Theil decomposition by province</h3><div class="fig s" id="the"><svg></svg></div><div class="legend"><span><i class="sw" style="background:var(--gold)"></i>Between provinces</span><span><i class="sw" style="background:#7d6a3a"></i>Within provinces</span></div></div>
+</div></div></section>
+
+<section class="band"><div class="wrap">
+<h2>Divisions rarely change rank, and neighbours matter when they do</h2>
+<p class="sub">Divisions are split into five light classes each year (Q1 dimmest, Q5 brightest). The table gives the chance of moving from one class (row) to another (column) a year later, 2014–2025.</p>
+<div class="grid2">
+<div class="scroll"><table class="heat" id="mk"></table></div>
+<div id="smk"></div>
+</div></div></section>
+
+<section class="band alt"><div class="wrap">
+<h2>All 339 divisions</h2>
+<p class="sub">Click a column to sort, a row to open the division on the map.</p>
+<div class="tools"><select id="fprov" aria-label="Filter by province"></select><button class="btn" id="copy">Copy table as CSV</button><span class="note" id="copied" aria-live="polite"></span></div>
+<div class="scroll tall"><table id="tbl"></table></div>
+</div></section>
+
+<footer class="band"><div class="wrap note">
+<p><b>Data:</b> NOAA Earth Observation Group VIIRS Day/Night Band monthly composites (VCMSLCFG, stray-light corrected), January 2014 – September 2026, processed in Google Earth Engine; division-months with no cloud-free night dropped (4.3%), then averaged by year. Boundaries: Survey Department of Sri Lanka, via OCHA COD-AB (HDX). Population: Census of Population and Housing 2024.</p>
+<p><b>Methods:</b> light = mean radiance per division (nW/cm²/sr), about light per km². Moran’s I and LISA with queen contiguity (one island linked to its nearest neighbour) and permutation tests; β-convergence by OLS of average log growth on log initial light; σ-convergence as the standard deviation of log light; Theil index decomposed by province; Phillips–Sul log t test and club clustering; Markov chains on yearly light quintiles, and spatial Markov by neighbours’ class. Analysis with the geo4bolivia Python package.</p>
+<p>Analysis by Kokila Hemachandra, GSID, Nagoya University. Code and data: <a href="https://github.com/kokilahemachandra-afk/srilanka-ntl-midterm">github.com/kokilahemachandra-afk/srilanka-ntl-midterm</a></p>
+</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const f=(v,d=2)=>v==null?'–':v.toFixed(d);
+const RAD=['#141d3d','#2a2c4a','#463b45','#6b4f38','#96692a','#c58c22','#f0b92a','#fff1c2'];
+const GRO=['#0f1a3d','#123c5a','#145f73','#16827f','#3fa37e','#7cc27a','#bfe07c','#f1fbb8'];
+const DIV=['#2f6fd6','#5d93e6','#9cbbea','#4a5170','#e6b97a','#f09a3e','#ff6b2c'];
+const LC={'High-High':'#ff6b5a','Low-Low':'#4f8ff0','Not significant':'#2a3350'};
+const CC={'No club':'#ffffff','Club 1':'#f5c542','Club 2':'#a7834a','Club 3':'#34406a'};
+const L={
+ light:{name:'Light per km² (mean radiance)',yr:1,brk:[.1,.2,.4,.8,1.6,3.2,6.4],pal:RAD,unit:'nW/cm²/sr',about:'Mean VIIRS radiance in the division. Each class doubles the one below it, so the same colour means the same brightness in every year.'},
+ growth:{name:'Growth, 2014–2025 (% a year)',brk:[2,4,6,8,10,12,14],pal:GRO,unit:'% a year',about:'Average yearly growth of light, from the log change between 2014 and 2025.'},
+ res:{name:'Faster or slower than predicted',brk:[-3,-1.5,-.5,.5,1.5,3],pal:DIV,unit:'points',about:'Growth minus the growth the β-convergence line predicts from 2014 light. Orange: faster catch-up than expected. Blue: slower.'},
+ lisa:{name:'LISA clusters, 2025',cat:LC,key:'li',about:'Local Moran’s I, p < 0.05. High-High: bright divisions with bright neighbours. Low-Low: dark with dark neighbours.'},
+ club:{name:'Convergence clubs, 2014–2025',cat:CC,key:'cb',about:'Phillips–Sul clubs: groups of divisions moving towards the same level. Colombo and Thimbirigasyaya belong to none.'},
+ lpc:{name:'Light per person, 2025',brk:null,pal:RAD,unit:'per 1,000 people',about:'Total light divided by 2024 census population. It gives a different picture and matches survey data less well, so light per km² stays the main measure.'}
+};
+let D,U,Y,st={layer:'light',y:2025,sel:null,prov:'',sort:'rk',asc:true,fp:''};
+const val=(u,ly=st.layer)=>ly==='light'?u.v[st.y-2014]:ly==='growth'?u.gr:ly==='res'?u.res:ly==='lpc'?u.lpc:u[L[ly].key];
+function qbreaks(arr,n){const a=arr.filter(v=>v!=null).sort((x,y)=>x-y);return Array.from({length:n-1},(_,i)=>a[Math.floor(a.length*(i+1)/n)]);}
+function colourer(ly){const c=L[ly];if(c.cat)return v=>c.cat[v]||'#2a3350';const b=c.brk;return v=>{if(v==null)return '#1a2140';let i=0;while(i<b.length&&v>=b[i])i++;return c.pal[i];};}
+function legend(ly){const c=L[ly];if(c.cat)return Object.keys(c.cat).map(k=>`<span><i class="sw" style="background:${c.cat[k]}"></i>${esc(k)} (${U.filter(u=>u[c.key]===k).length})</span>`).join('');
+ const b=c.brk,fmt=v=>Math.abs(v)<1?String(+v.toFixed(2)):String(+v.toFixed(1));
+ return c.pal.map((p,i)=>`<span><i class="sw" style="background:${p}"></i>${i===0?'< '+fmt(b[0]):i===b.length?'≥ '+fmt(b[b.length-1]):fmt(b[i-1])+'–'+fmt(b[i])}</span>`).join('')+`<span>${esc(c.unit)}</span>`;}
+function paint(){const col=colourer(st.layer);document.querySelectorAll('#map path').forEach((p,i)=>p.setAttribute('fill',col(val(U[i]))));
+ $('#legend').innerHTML=legend(st.layer);$('#about').textContent=L[st.layer].about;$('#yrbox').style.display=L[st.layer].yr?'':'none';$('#yrv').textContent=st.y;}
+function select(id,scroll){st.sel=id;document.querySelectorAll('#map path').forEach(p=>p.classList.toggle('sel',p.dataset.id===id));const sp=document.querySelector(`#map path[data-id="${id}"]`);if(sp)sp.parentNode.appendChild(sp);profile();drawBeta();if(scroll)$('#map').scrollIntoView({behavior:'smooth',block:'center'});}
+function profile(){const u=U.find(x=>x.id===st.sel);if(!u){$('#panel').innerHTML='<h3>Pick a division</h3><p class="hint">Click the map, a dot or a table row. Try Jaffna, Kattankudy or Ratnapura.</p>';return;}
+ const v=u.v[st.y-2014],ab=u.res>=0;
+ $('#panel').innerHTML=`<h3>${esc(u.n)}</h3><p class="where">${esc(u.d)} district · ${esc(u.p)} Province · ${u.ar.toLocaleString()} km²</p>
+ <span class="pill" style="background:${LC[u.li]};color:${u.li==='Not significant'?'#eef1f8':'#070c1c'}">${esc(u.li)}</span><span class="pill" style="background:${CC[u.cb]||'#2a3350'};color:${u.cb==='Club 3'?'#eef1f8':'#070c1c'}">${esc(u.cb||'–')}</span>
+ <div class="stats"><div><b>${f(v)}</b><span>light per km², ${st.y}</span></div><div><b>${u.rk} / 339</b><span>rank by light, 2025</span></div>
+ <div><b>${f(u.gr,1)}%</b><span>growth a year, 2014–2025</span></div><div><b class="${ab?'up':'dn'}">${ab?'+':''}${f(u.res,1)}</b><span>points ${ab?'faster':'slower'} than predicted</span></div>
+ <div><b>Q${u.q0} → Q${u.q}</b><span>light class, 2014 → 2025</span></div><div><b>${u.pop?u.pop.toLocaleString():'–'}</b><span>people, Census 2024</span></div></div>
+ <div class="spark" id="spark"><svg aria-label="Light per km² of ${esc(u.n)}, 2014–2025, against the national median"></svg></div><p class="hint">Gold: ${esc(u.n)}. Grey: median of all 339 divisions.</p>`;drawSpark(u);}
+const med=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;};
+let MED;
+function axisLog(lo,hi){const t=[];for(const b of [.01,.02,.05,.1,.2,.5,1,2,5,10,20,50,100])if(b>=lo&&b<=hi)t.push(b);return t;}
+function drawSpark(u){const s=$('#spark svg');if(!s)return;const W=s.clientWidth,H=s.clientHeight,m={l:40,r:44,t:12,b:22};
+ const all=[...u.v,...MED],lo=Math.min(...all)*.85,hi=Math.max(...all)*1.15,x=i=>m.l+i*(W-m.l-m.r)/11,y=v=>m.t+(H-m.t-m.b)*(1-(Math.log(v)-Math.log(lo))/(Math.log(hi)-Math.log(lo)));
+ const ln=a=>a.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+','+y(v).toFixed(1)).join('');
+ s.innerHTML=axisLog(lo,hi).map(t=>`<line x1="${m.l}" x2="${W-m.r}" y1="${y(t)}" y2="${y(t)}" stroke="#1e2846"/><text x="${m.l-6}" y="${y(t)+4}" text-anchor="end">${t}</text>`).join('')+
+ `<path d="${ln(MED)}" fill="none" stroke="#9aa6c2" stroke-width="1.5" stroke-dasharray="4 3"/><path d="${ln(u.v)}" fill="none" stroke="#f5c542" stroke-width="2.5"/>`+
+ `<circle cx="${x(st.y-2014)}" cy="${y(u.v[st.y-2014])}" r="4.5" fill="#f5c542" stroke="#070c1c" stroke-width="2"/>`+
+ `<text x="${W-m.r+6}" y="${y(u.v[11])+4}" style="fill:#f5c542">${f(u.v[11],2)}</text><text x="${m.l}" y="${H-4}">2014</text><text x="${W-m.r}" y="${H-4}" text-anchor="end">2025</text>`;}
+const tip=$('#tip');
+function showTip(e,u,box){const r=box.getBoundingClientRect(),v=val(u);tip.innerHTML=`<b>${esc(u.n)}</b><br>${esc(u.p)} · ${typeof v==='number'?f(v,2)+' '+esc(L[st.layer].unit||''):esc(v||'–')}`;tip.style.display='block';
+ const x=e.clientX-r.left+12,yy=e.clientY-r.top+12;tip.style.left=Math.min(x,r.width-200)+'px';tip.style.top=yy+'px';}
+function drawBeta(){const s=$('#beta svg'),W=s.clientWidth,H=s.clientHeight,m={l:48,r:16,t:14,b:40};if(!W)return;
+ const xs=U.map(u=>Math.log(u.v[0])),ys=U.map(u=>u.gr),x0=Math.floor(Math.min(...xs)),x1=Math.ceil(Math.max(...xs)),y0=0,y1=Math.ceil(Math.max(...ys)/2.5)*2.5;
+ const X=v=>m.l+(v-x0)/(x1-x0)*(W-m.l-m.r),Yp=v=>m.t+(1-(v-y0)/(y1-y0))*(H-m.t-m.b),b=D.beta;
+ let g='';for(let t=y0;t<=y1;t+=2.5)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Yp(t)}" y2="${Yp(t)}" stroke="#1e2846"/><text x="${m.l-6}" y="${Yp(t)+4}" text-anchor="end">${t}</text>`;
+ for(let t=x0;t<=x1;t++){if(W<520&&t%2)continue;g+=`<text x="${X(t)}" y="${H-m.b+18}" text-anchor="middle">${+Math.exp(t).toPrecision(2)}</text>`;}
+ g+=`<text x="${(m.l+W-m.r)/2}" y="${H-4}" text-anchor="middle">Light per km² in 2014 (log scale)</text><text transform="translate(12,${(m.t+H-m.b)/2}) rotate(-90)" text-anchor="middle">Growth, % a year</text>`;
+ const ly=v=>(b.ic+b.slope*v)*100;g+=`<line x1="${X(x0)}" y1="${Yp(ly(x0))}" x2="${X(x1)}" y2="${Yp(Math.max(ly(x1),y0))}" stroke="#eef1f8" stroke-width="2"/>`;
+ const hi=u=>st.prov?u.p===st.prov:false,order=[...U.keys()].sort((a,c)=>hi(U[a])-hi(U[c]));
+ g+=order.map(i=>{const u=U[i],h=hi(u),sel=u.id===st.sel;return `<circle data-i="${i}" cx="${X(xs[i]).toFixed(1)}" cy="${Yp(ys[i]).toFixed(1)}" r="${sel?7:h?5:4}" fill="${h||sel?'#f5c542':st.prov?'#2c3a66':'#5d75b8'}" stroke="${sel?'#fff':'#070c1c'}" stroke-width="${sel?2:1}" style="cursor:pointer"/>`;}).join('');
+ g+=`<text x="${W-m.r}" y="${m.t+14}" text-anchor="end" style="fill:#eef1f8">${W<520?"half-life ≈ "+Math.round(b.hl)+" years":"slope "+b.slope.toFixed(4)+" · R² "+b.r2+" · half-life ≈ "+b.hl+" years"}</text>`;
+ s.innerHTML=g;}
+function provTable(){const P=[...new Set(U.map(u=>u.p))].sort();const rows=P.map(p=>{const a=U.filter(u=>u.p===p);return{p,n:a.length,g:a.reduce((s,u)=>s+u.gr,0)/a.length,ab:a.filter(u=>u.res>0).length,hh:a.filter(u=>u.li==='High-High').length,ll:a.filter(u=>u.li==='Low-Low').length};}).sort((a,b)=>b.ab/b.n-a.ab/a.n);
+ $('#ptab').innerHTML='<thead><tr><th>Province</th><th class="n">Divisions</th><th class="n">Growth %/yr</th><th class="n">Above line</th><th class="n">High-High</th><th class="n">Low-Low</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${esc(r.p)}</td><td class="n">${r.n}</td><td class="n">${r.g.toFixed(1)}</td><td class="n">${r.ab} (${Math.round(100*r.ab/r.n)}%)</td><td class="n">${r.hh}</td><td class="n">${r.ll}</td></tr>`).join('')+'</tbody>';
+ $('#bnote').textContent='Above line: divisions that grew faster than their 2014 light predicts. Clusters are LISA, 2025.';}
+function lineChart(id,ys,opt){const s=$(id+' svg'),W=s.clientWidth,H=s.clientHeight,m={l:40,r:18,t:16,b:28};if(!W)return;
+ const lo=opt.lo,hi=opt.hi,X=opt.stack?i=>m.l+(i+.5)*(W-m.l-m.r)/ys.length:i=>m.l+i*(W-m.l-m.r)/(ys.length-1),Yp=v=>m.t+(1-(v-lo)/(hi-lo))*(H-m.t-m.b);let g='';
+ for(let t=lo;t<=hi+1e-9;t+=opt.step)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Yp(t)}" y2="${Yp(t)}" stroke="#1e2846"/><text x="${m.l-6}" y="${Yp(t)+4}" text-anchor="end">${t.toFixed(1)}</text>`;
+ D.years.forEach((yv,i)=>{if(i%(W<520?4:2)===0||i===ys.length-1)g+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle">${yv}</text>`;});
+ if(opt.stack){const bw=(W-m.l-m.r)/ys.length*.62;g+=ys.map((r,i)=>`<rect x="${X(i)-bw/2}" width="${bw}" y="${Yp(r[1])}" height="${Yp(0)-Yp(r[1])}" fill="#f5c542"/><rect x="${X(i)-bw/2}" width="${bw}" y="${Yp(r[0])}" height="${Yp(r[1])-Yp(r[0])-1}" fill="#7d6a3a"/>`).join('');
+  g+=`<text x="${X(0)}" y="${Yp(ys[0][0])-6}" text-anchor="start" style="fill:#eef1f8">${ys[0][0].toFixed(2)}</text><text x="${X(ys.length-1)}" y="${Yp(ys[ys.length-1][0])-6}" text-anchor="end" style="fill:#eef1f8">${ys[ys.length-1][0].toFixed(2)}</text>`;}
+ else{g+=`<path d="${ys.map((v,i)=>(i?'L':'M')+X(i)+','+Yp(v)).join('')}" fill="none" stroke="#f5c542" stroke-width="2.5"/>`+ys.map((v,i)=>`<circle cx="${X(i)}" cy="${Yp(v)}" r="3.5" fill="#f5c542"/>`).join('');
+  const mi=ys.indexOf(Math.min(...ys));[[0,'start'],[mi,'middle'],[ys.length-1,'end']].forEach(([i,a])=>g+=`<text x="${X(i)}" y="${Yp(ys[i])+(i===mi?20:-10)}" text-anchor="${a}" style="fill:#eef1f8">${ys[i].toFixed(2)}</text>`);}
+ s.innerHTML=g;}
+function markov(){const Q=['Q1','Q2','Q3','Q4','Q5'];$('#mk').innerHTML='<thead><tr><th>From \\ to</th>'+Q.map(q=>`<th>${q}</th>`).join('')+'</tr></thead><tbody>'+D.markov.map((r,i)=>`<tr><th>${Q[i]}</th>`+r.map(v=>`<td style="background:color-mix(in srgb,#f5c542 ${Math.round(v*85)}%,#0d1530);color:${v>.5?'#070c1c':'#eef1f8'}">${Math.round(v*100)}%</td>`).join('')+'</tr>').join('')+'</tbody>';
+ const dim=D.smk.filter(r=>r[0]==='dim_Q1_Q2'&&r[2]>=30),br=D.smk.filter(r=>r[0]==='bright_Q4_Q5'&&r[2]>=30),mx=.45;
+ const rows=(a,k,c)=>a.map(r=>`<span>Neighbours ${esc(r[1])}</span><i style="width:${(r[k]/mx*100).toFixed(0)}%;background:${c}"></i><span class="n">${Math.round(r[k]*100)}% · n=${r[2]}</span>`).join('');
+ $('#smk').innerHTML=`<h3 class="small">Dim divisions (Q1–Q2): chance of moving up</h3><div class="bars">${rows(dim,3,'#4f8ff0')}</div><h3 class="small">Bright divisions (Q4–Q5): chance of moving down</h3><div class="bars">${rows(br,4,'#ff6b5a')}</div><p class="note">By the light class of their neighbours. Groups with fewer than 30 moves are left out.</p>`;}
+const COLS=[['n','Division'],['d','District'],['p','Province'],['v0','2014','n'],['v1','2025','n'],['gr','Growth %/yr','n'],['res','vs predicted','n'],['rk','Rank','n'],['li','LISA 2025'],['cb','Club']];
+const cell=(u,k)=>k==='v0'?u.v[0]:k==='v1'?u.v[11]:u[k];
+function table(){const rows=U.filter(u=>!st.fp||u.p===st.fp).sort((a,b)=>{const x=cell(a,st.sort),y=cell(b,st.sort);return (x>y?1:x<y?-1:0)*(st.asc?1:-1);});
+ $('#tbl').innerHTML='<thead><tr>'+COLS.map(([k,l,n])=>`<th class="${n||''}" data-k="${k}">${esc(l)}${st.sort===k?(st.asc?' ▲':' ▼'):''}</th>`).join('')+'</tr></thead><tbody>'+rows.map(u=>`<tr data-id="${esc(u.id)}"><td>${esc(u.n)}</td><td>${esc(u.d)}</td><td>${esc(u.p)}</td><td class="n">${f(u.v[0])}</td><td class="n">${f(u.v[11])}</td><td class="n">${f(u.gr,1)}</td><td class="n ${u.res>=0?'up':'dn'}">${u.res>=0?'+':''}${f(u.res,1)}</td><td class="n">${u.rk}</td><td>${esc(u.li)}</td><td>${esc(u.cb||'–')}</td></tr>`).join('')+'</tbody>';}
+function init(d){D=d;U=d.units;
+ L.lpc.brk=qbreaks(U.map(u=>u.lpc),8).map(v=>+v.toPrecision(2));
+ MED=D.years.map((_,i)=>med(U.map(u=>u.v[i])));
+ const s=$('#map');s.setAttribute('viewBox',`0 0 ${d.W} ${d.H}`);s.innerHTML=U.map(u=>`<path d="${u.path}" data-id="${esc(u.id)}"></path>`).join('');
+ $('#layer').innerHTML=Object.keys(L).map(k=>`<option value="${k}">${esc(L[k].name)}</option>`).join('');
+ $('#names').innerHTML=U.map(u=>`<option value="${esc(u.n)}">${esc(u.d)}</option>`).join('');
+ const P=[...new Set(U.map(u=>u.p))].sort();$('#prov').innerHTML='<option value="">Highlight a province</option>'+P.map(p=>`<option>${esc(p)}</option>`).join('');$('#fprov').innerHTML='<option value="">All provinces</option>'+P.map(p=>`<option>${esc(p)}</option>`).join('');
+ s.addEventListener('mousemove',e=>{const p=e.target.closest('path');if(!p){tip.style.display='none';return;}showTip(e,U.find(u=>u.id===p.dataset.id),$('.mapbox'));});
+ s.addEventListener('mouseleave',()=>tip.style.display='none');
+ s.addEventListener('click',e=>{const p=e.target.closest('path');if(p)select(p.dataset.id);});
+ $('#layer').addEventListener('change',e=>{st.layer=e.target.value;paint();});
+ $('#yr').addEventListener('input',e=>{st.y=+e.target.value;paint();profile();});
+ let timer=null;$('#play').addEventListener('click',()=>{if(timer){clearInterval(timer);timer=null;$('#play').textContent='Play 2014–2025';return;}st.y=2014;$('#play').textContent='Stop';
+  const step=()=>{$('#yr').value=st.y;paint();profile();if(st.y>=2025){clearInterval(timer);timer=null;$('#play').textContent='Play 2014–2025';}else st.y++;};step();timer=setInterval(step,700);});
+ $('#search').addEventListener('change',e=>{const u=U.find(x=>x.n.toLowerCase()===e.target.value.trim().toLowerCase());if(u)select(u.id);});
+ $('#prov').addEventListener('change',e=>{st.prov=e.target.value;drawBeta();});
+ $('#beta svg').addEventListener('click',e=>{const c=e.target.closest('circle');if(c)select(U[+c.dataset.i].id,true);});
+ $('#beta svg').addEventListener('mousemove',e=>{const c=e.target.closest('circle');if(!c){tip.style.display='none';return;}const u=U[+c.dataset.i],r=$('#beta').getBoundingClientRect();
+  tip.innerHTML=`<b>${esc(u.n)}</b><br>${esc(u.p)} · ${f(u.gr,1)}% a year`;tip.style.display='block';$('#beta').appendChild(tip);tip.style.left=Math.min(e.clientX-r.left+12,r.width-200)+'px';tip.style.top=(e.clientY-r.top+12)+'px';});
+ $('#beta svg').addEventListener('mouseleave',()=>{tip.style.display='none';$('.mapbox').appendChild(tip);});
+ $('#tbl').addEventListener('click',e=>{const th=e.target.closest('th');if(th){const k=th.dataset.k;st.asc=st.sort===k?!st.asc:['n','d','p','li','cb','rk'].includes(k);st.sort=k;table();return;}const tr=e.target.closest('tr[data-id]');if(tr)select(tr.dataset.id,true);});
+ $('#fprov').addEventListener('change',e=>{st.fp=e.target.value;table();});
+ $('#copy').addEventListener('click',async()=>{const h='geo_id,division,district,province,light_2014,light_2025,growth_pct,vs_predicted,rank_2025,lisa_2025,club\n';
+  const b=U.filter(u=>!st.fp||u.p===st.fp).map(u=>[u.id,u.n,u.d,u.p,u.v[0],u.v[11],u.gr,u.res,u.rk,u.li,u.cb].map(v=>/[",]/.test(String(v))?`"${String(v).replace(/"/g,'""')}"`:v).join(',')).join('\n');
+  try{await navigator.clipboard.writeText(h+b);$('#copied').textContent='Copied.';}catch(err){$('#copied').textContent='Copy was blocked by the browser.';}});
+ paint();provTable();markov();table();select((U.find(u=>u.n==='Jaffna')||U[0]).id);
+ const sig=D.sigma,th=D.theil;
+ const draws=()=>{drawBeta();lineChart('#sig',sig,{lo:.7,hi:1.1,step:.1});lineChart('#the',th,{lo:0,hi:1.2,step:.3,stack:1});const u=U.find(x=>x.id===st.sel);if(u)drawSpark(u);};
+ const ro=new ResizeObserver(draws);['#beta','#sig','#the'].forEach(k=>ro.observe($(k)));
+}
+fetch('data.json').then(r=>r.json()).then(init).catch(()=>{$('#panel').textContent='The data file could not be loaded.';});
+}
+</script>
+</body>
+</html>
