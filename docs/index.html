@@ -332,7 +332,7 @@ function init(d){D=d;U=d.units;
   lineChart('#mi',D.moran,{lo:.6,hi:.7,step:.02,dp:2});lineChart('#sig',sig,{lo:.7,hi:1.1,step:.1});lineChart('#the',th,{lo:0,hi:1.2,step:.3,stack:1});const u=U.find(x=>x.id===st.sel);if(u)drawSpark(u);};
  const ro=new ResizeObserver(draws);['#beta','#sig','#the','#vh','#vg','#ms','#mi','#pt'].forEach(k=>ro.observe($(k)));
 }
-fetch('data.json').then(r=>r.json()).then(init).catch(()=>{$('#panel').textContent='The data file could not be loaded.';});
+fetch('data.json?v=3',{cache:'no-store'}).then(r=>r.json()).then(d=>{if(!d.hies||!d.gdp){$('#panel').textContent='An older copy of the data was loaded. Refresh the page to see every chart.';}init(d);}).catch(err=>{console.error(err);$('#panel').textContent='Something went wrong loading the data. Refresh the page; if it persists, the charts below may be incomplete.';});
 }
 </script>
 </body>
